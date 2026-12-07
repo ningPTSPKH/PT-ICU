@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICU Physical Therapy Application v0.7</title>
+<style>
+:root{--navy:#17324d;--blue:#245b83;--teal:#147d78;--bg:#f3f6f9;--line:#d9e1e8;--text:#203040;--muted:#607080;--red:#b42318;--amber:#9a6700;--green:#16794b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);font-size:15px}
+header{background:var(--navy);color:white;padding:18px 20px}header h1{font-size:20px;margin:0 0 4px}header p{margin:0;color:#d6e4ef;font-size:13px}
+.wrap{max-width:1180px;margin:auto;padding:16px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button,.tab{border:0;border-radius:9px;padding:11px 14px;min-height:44px;font-weight:650;cursor:pointer}
+button.primary{background:var(--blue);color:white}button.secondary{background:#e5edf4;color:var(--navy)}button.danger{background:#fce8e6;color:var(--red)}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}.tab{white-space:nowrap;background:#e5ebf0;color:#405466}.tab.active{background:var(--navy);color:#fff}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:17px;margin-bottom:14px;box-shadow:0 1px 2px #1425360a}
+h2{font-size:18px;margin:0 0 13px;color:var(--navy)}h3{font-size:15px;margin:17px 0 9px;color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}.field label{font-size:13px;font-weight:650;color:#405466}
+input,select,textarea{width:100%;min-height:44px;border:1px solid #bdc9d4;border-radius:8px;padding:9px 10px;background:#fff;color:var(--text);font:inherit}
+textarea{min-height:75px;resize:vertical}.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}.check{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:9px 11px;border-radius:8px;min-height:44px}.check input{width:18px;height:18px;min-height:auto}
+.alerts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.alert{border:1px solid var(--line);border-left:5px solid #98a5b3;border-radius:9px;padding:11px;background:#fff}.alert.caution{border-left-color:var(--amber);background:#fff8e6}.alert.verify{border-left-color:#718096;background:#f7f9fb}.alert.review{border-left-color:#9a6700;background:#fff9e8}.alert.danger{border-left-color:var(--red);background:#fff6f5}.alert h4{margin:0 0 6px;font-size:14px}.alert p{margin:3px 0;font-size:13px}.status{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+details{border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:8px 0}summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:24px}
+.activity{display:grid;grid-template-columns:1fr 170px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #edf1f4}.activity:last-child{border:0}
+.note{background:#f3f7fa;border-radius:8px;padding:10px 12px;font-size:13px;color:#43586a}
+.footer{font-size:12px;color:var(--muted);padding:8px 2px}
+.hidden{display:none!important}.field input.alert-red,.field select.alert-red{border:2px solid var(--red);background:#fff1f0}.field input.alert-yellow,.field select.alert-yellow{border:2px solid var(--amber);background:#fff8e6}.field input.alert-green,.field select.alert-green{border:2px solid var(--green);background:#f0fdf4}.summary-red{color:var(--red)!important}.summary-yellow{color:var(--amber)!important}.summary-green{color:var(--green)!important}.suggestion{display:inline-block;padding:4px 9px;border-radius:7px;font-weight:800}.suggestion.red{color:var(--red);background:#fff1f0}.suggestion.yellow{color:var(--amber);background:#fff8e6}.suggestion.green{color:var(--green);background:#f0fdf4}.pill{display:inline-block;border-radius:20px;padding:3px 8px;font-size:12px;background:#edf2f7}
+@media(max-width:760px){.grid,.grid.two,.alerts{grid-template-columns:1fr}.wrap{padding:10px}.panel{padding:13px}.activity{grid-template-columns:1fr}.tabs{margin-right:-10px}.toolbar button{flex:1}}
+@media print{header,.toolbar,.tabs,.no-print{display:none!important}body{background:white}.panel{box-shadow:none;break-inside:avoid}.wrap{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<header><h1>ICU Physical Therapy Application</h1><p>Clinical screening • Activity-specific alerts • PT decision support | Version 0.8 (EM Special Conditions & Decision Selection Fix)</p></header>
+<div class="wrap">
+ <div class="toolbar no-print">
+  <button class="primary" onclick="newSession()">＋ เพิ่ม Session</button>
+  <button class="secondary" onclick="saveNow()">บันทึกข้อมูลในอุปกรณ์</button>
+  <button class="secondary" onclick="window.print()">พิมพ์ / Save PDF</button>
+  <button class="danger" onclick="clearAll()">ล้างข้อมูลทั้งหมด</button>
+ </div>
+ <div class="panel">
+  <div class="grid">
+   <div class="field"><label>Patient Code (ไม่ใช้ชื่อ-นามสกุล)</label><input id="patientCode" placeholder="เช่น ICU-001"></div>
+   <div class="field"><label>Current Ward</label><select id="ward"><option value="">เลือก Ward</option><option>ICU-S1</option><option>ICU-S2</option><option>ICU-M 1</option><option>ICU-M 2</option><option>Sub-I</option><option>CCU</option><option>WCU</option></select></div>
+   <div class="field"><label>Patient group</label><select id="patientGroup"><option value="">Not recorded</option><option value="cardio">Cardio</option><option value="surgical">Surgical</option><option value="other">Other</option></select></div>
+  </div>
+  <div class="grid two" style="margin-top:12px">
+   <div class="field"><label>Session ID</label><input id="sessionId" readonly></div>
+   <div class="field"><label>Assessment date/time</label><input id="sessionDate" type="datetime-local"></div>
+  </div>
+ </div>
+ <div class="tabs no-print" id="tabs">
+  <button class="tab active" data-page="screen">1. Screening</button><button class="tab" data-page="assessment">2. Assessment</button><button class="tab" data-page="summary">3. Clinical Summary</button><button class="tab" data-page="plan">4. PT Decision & Plan</button><button class="tab" data-page="report">5. PT Report</button>
+ </div>
+ <section id="screen" class="page">
+  <div class="panel"><h2>Pre-treatment Screening</h2>
+   <h3>General Clinical Status</h3>
+   <div class="grid">
+    <div class="field"><label>RASS</label><select id="rass"><option value="">Not assessed</option><option>+4</option><option>+3</option><option>+2</option><option>+1</option><option>0</option><option>-1</option><option>-2</option><option>-3</option><option>-4</option><option>-5</option></select></div>
+    <div class="field"><label>5SQ</label><select id="fiveSq"><option value="">Not assessed</option><option>Pass (5/5)</option><option>Pass (4/5)</option><option>Fail</option></select></div>
+    <div class="field"><label>Heart rhythm</label><select id="rhythm" onchange="toggleRhythm()"><option value="">Not recorded</option><option>Sinus rhythm</option><option>Atrial fibrillation</option><option>Paced rhythm</option><option>Unknown/Not documented</option><option>Other</option></select></div>
+    <div class="field hidden" id="otherRhythmWrap"><label>Specify Rhythm</label><input id="otherRhythm" placeholder="ระบุ rhythm"></div>
+    <div class="field"><label>HR (bpm)</label><input id="hr" type="number" min="0"></div>
+    <div class="field"><label>MAP (mmHg)</label><input id="map" type="number" min="0"></div>
+    <div class="field"><label>SpO₂ (%)</label><input id="spo2" type="number" min="0" max="100"></div>
+    <div class="field"><label>RR (ครั้ง/นาที)</label><input id="rr" type="number" min="0"></div>
+    <div class="field"><label>Airway</label><select id="airwayType" onchange="renderAll()"><option value="none" selected>No artificial airway</option><option value="ett">Endotracheal tube (ETT)</option><option value="trach">Tracheostomy tube</option></select><div class="hint">ระบุทางเดินหายใจแยกจากชนิด Respiratory support</div></div>
+    <div class="field"><label>Respiratory Support</label><select id="supportDevice" onchange="renderAll()"><option value="none" selected>Room air</option><option value="nasal">Nasal cannula</option><option value="maskbag">Mask with bag</option><option value="tpiece">T-piece O₂</option><option value="collar">Collar mask</option><option value="hfnc">HFNC</option><option value="niv">NIV (BiPAP / CPAP)</option><option value="invasive">Invasive mechanical ventilation</option><option value="other">Other</option></select></div>
+    <div class="field hidden" id="supportOtherWrap"><label>Specify respiratory support device</label><input id="supportOther" placeholder="ระบุชนิดอุปกรณ์"></div>
+    <div class="field hidden" id="flowWrap"><label>Oxygen Flow (L/min)</label><input id="oxygenFlow" type="number" min="0" step="0.5" placeholder="เช่น 3 หรือ 10"><div class="hint">กรอกค่าตาม flowmeter / เครื่องที่ใช้จริง ไม่ใช่ค่า FiO₂</div></div>
+    <div class="field hidden" id="fio2ValueWrap"><label>FiO₂ (0–1; e.g. 0.60 = 60%)</label><input id="fio2" type="number" min="0" max="1" step=".01" placeholder="กรอกค่าที่แสดงบนเครื่อง"></div>
+    <div class="field hidden" id="peepValueWrap"><label>PEEP / EPAP (cmH₂O)</label><input id="peep" type="number" min="0" step=".5" placeholder="กรอกค่าที่แสดงบนเครื่อง"></div>
+    <div class="field"><label>Norepinephrine (mcg/kg/min)</label><input id="norepi" type="number" min="0" step=".01"></div>
+    <div class="field"><label>Vasopressor stable ≥2 h?</label><select id="pressorStable"><option value="">Not recorded</option><option>Yes</option><option>No</option><option>Not applicable</option></select></div>
+   </div>
+   <h3>Special Conditions / Red Flags for EM</h3>
+   <div class="checks" id="specials">
+    <label class="check"><input type="checkbox" value="Active bleeding">Active bleeding</label>
+    <label class="check"><input type="checkbox" value="Unstable fracture / spine">Unstable fracture / spine</label>
+    <label class="check"><input type="checkbox" value="Open abdomen">Open abdomen</label>
+    <label class="check"><input type="checkbox" value="ICP ≥20 mmHg">ICP ≥20 mmHg</label>
+    <label class="check"><input type="checkbox" value="Femoral line">Femoral line</label>
+    <label class="check"><input type="checkbox" value="IABP">IABP</label>
+    <label class="check"><input type="checkbox" value="New DVT/PE (first 24 hr.)">New DVT/PE (first 24 hr.)</label>
+    <label class="check"><input type="checkbox" value="Unstable arrhythmia within 24 hr.">Unstable arrhythmia within 24 hr.</label>
+    <label class="check"><input type="checkbox" value="Temporary transvenous pacemaker">Temporary transvenous pacemaker</label>
+    <label class="check"><input type="checkbox" value="Escalating vasopressor">Escalating vasopressor</label>
+    <label class="check"><input type="checkbox" value="Other clinical concern">Other clinical concern</label>
+   </div>
+   <div class="field" style="margin-top:10px"><label>Special condition details</label><textarea id="specialNotes" placeholder="รายละเอียด / ข้อจำกัด / แผนการประสานทีม"></textarea></div>
+  </div>
+  <div class="panel"><h2>Laboratory Screening</h2>
+   <div class="note">กรอกผลล่าสุดที่มีในเวชระเบียนและเวลาที่เก็บตัวอย่าง หากไม่มีข้อมูลให้เว้นว่าง ระบบจะไม่ตีความเป็นค่าปกติ การแปลผลเป็น clinical decision support ไม่ใช่คำสั่งงดหรืออนุญาตการรักษา</div>
+   <div class="grid" style="margin-top:12px">
+    <div class="field"><label>Platelet (cells/µL)</label><input id="platelet" type="number" min="0"><input id="plateletTime" type="datetime-local" aria-label="Platelet sample time"></div>
+    <div class="field"><label>Platelet trend in 24 h (%) decrease</label><input id="pltTrend" type="number" min="0" max="100" step=".1" placeholder="ใส่เฉพาะ % ที่ลดลง"></div>
+    <div class="field"><label>Hemoglobin (g/dL)</label><input id="hb" type="number" min="0" step=".1"></div>
+    <div class="field"><label>Lactate (mmol/L)</label><input id="lactate" type="number" min="0" step=".1"></div>
+    <div class="field"><label>INR</label><input id="inr" type="number" min="0" step=".1"></div>
+    <div class="field"><label>Other coagulation / anticoagulant context</label><input id="coagContext" placeholder="เช่น aPTT, anticoagulant, bleeding context"></div>
+    <div class="field"><label>WBC (×10³/µL)</label><input id="wbc" type="number" min="0" step=".1"></div>
+    <div class="field"><label>Temperature (°C)</label><input id="temp" type="number" step=".1"></div>
+    <div class="field"><label>Hematocrit (%)</label><input id="hct" type="number" min="0" max="100" step=".1"></div>
+    <div class="field"><label>Blood Glucose (mg/dL)</label><input id="glucose" type="number" min="0"></div>
+    <div class="field"><label>Lab notes / symptoms</label><input id="labNotes" placeholder="เช่น chills, tachypnea, dizziness, bleeding"></div>
+   </div>
+   <h3>Activity-specific Laboratory Alerts</h3>
+   <div class="alerts" id="labAlerts"></div>
+   <div class="footer">Hct: 37% คือ lower reference limit ของห้องปฏิบัติการ; จุดตัด 25% เป็น provisional local safety boundary. Blood Glucose bands เป็น local adaptation จาก reference interval 74–99 mg/dL. Respiratory Support threshold เป็น global readiness alert ทั้ง 3 activity groups. ทุก alert เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่ hard stop.</div>
+  </div>
+ </section>
+ <section id="assessment" class="page hidden">
+  <div class="panel"><h2>Physical & Functional Assessment</h2>
+   <div class="grid">
+    <div class="field"><label>CAM-ICU</label><select id="cam"><option value="">Not assessed</option><option>Negative</option><option>Positive</option></select></div>
+    <div class="field"><label>IMS Score</label><select id="ims"><option value="">Not assessed</option><option value="0">0: นอนนิ่งบนเตียง</option><option value="1">1: นั่งหรือออกกำลังกายบนเตียง</option><option value="2">2: ย้ายไปนั่งเก้าอี้โดยเจ้าหน้าที่ช่วยทั้งหมด</option><option value="3">3: นั่งห้อยขาขอบเตียง</option><option value="4">4: ยืน</option><option value="5">5: ย้ายตัวจากเตียงไปเก้าอี้เองได้</option><option value="6">6: ย่ำเท้าอยู่กับที่</option><option value="7">7: เดินโดยมีผู้ช่วยเหลือ 2 คนขึ้นไป</option><option value="8">8: เดินโดยมีผู้ช่วยเหลือ 1 คน</option><option value="9">9: เดินได้เองโดยใช้อุปกรณ์ช่วยเดิน</option><option value="10">10: เดินได้เองอย่างอิสระ</option></select></div>
+    <div class="field"><label>MRC Sum Score (/60)</label><input id="mrc" type="number" min="0" max="60"><div id="mrcAlert" class="alert caution hidden"><strong>Risk of ICU-AW</strong><p>MRC Sum Score &lt;48</p></div></div>
+   </div>
+   <h3>Respiratory Examination</h3>
+   <details open><summary>Inspection</summary><div class="checks">
+    <label class="check"><input type="checkbox" data-resp="Normal breathing pattern">Normal breathing pattern</label>
+    <label class="check"><input type="checkbox" data-resp="Dyspnea">Dyspnea</label>
+    <label class="check"><input type="checkbox" data-resp="Accessory muscle use">Accessory muscle use</label>
+    <label class="check"><input type="checkbox" data-resp="Paradoxical breathing">Paradoxical breathing</label>
+    <label class="check"><input type="checkbox" data-resp="Symmetric chest expansion">Symmetric chest expansion</label>
+    <label class="check"><input type="checkbox" data-resp="Barrel chest">Barrel chest</label>
+    <label class="check"><input type="checkbox" data-resp="Asymmetric chest">Asymmetric chest expansion</label>
+   </div></details>
+   <details><summary>Palpation</summary><div class="checks">
+    <label class="check"><input type="checkbox" data-resp="Equal chest expansion">Equal chest expansion</label>
+    <label class="check"><input type="checkbox" data-resp="Tender chest wall">Tender chest wall</label>
+    <label class="check"><input type="checkbox" data-resp="Subcutaneous emphysema">Subcutaneous emphysema</label>
+   </div><div class="field" style="margin-top:8px"><label>Tracheal position</label><select id="trachea"><option value="">Not assessed</option><option>Midline</option><option>Deviated Right</option><option>Deviated Left</option></select></div></details>
+   <details><summary>Percussion</summary><div class="checks">
+    <label class="check"><input type="checkbox" data-resp="Resonance">Resonance</label>
+    <label class="check"><input type="checkbox" data-resp="Hyperresonance">Hyperresonance</label>
+    <label class="check"><input type="checkbox" data-resp="Dullness">Dullness</label>
+   </div></details>
+   <details><summary>Auscultation</summary><div class="checks">
+    <label class="check"><input type="checkbox" data-resp="Vesicular breath sounds">Vesicular breath sounds</label>
+    <label class="check"><input type="checkbox" data-resp="Bronchial breath sounds">Bronchial breath sounds</label>
+    <label class="check"><input type="checkbox" data-resp="Decreased breath sounds">Decreased breath sounds</label>
+    <label class="check"><input type="checkbox" data-resp="Absent breath sounds">Absent breath sounds</label>
+    <label class="check"><input type="checkbox" data-resp="Fine crackles">Fine crackles</label>
+    <label class="check"><input type="checkbox" data-resp="Coarse crackles">Coarse crackles</label>
+    <label class="check"><input type="checkbox" data-resp="Wheezes">Wheezes</label>
+    <label class="check"><input type="checkbox" data-resp="Rhonchi">Rhonchi</label>
+    <label class="check"><input type="checkbox" data-resp="Pleural friction rub">Pleural friction rub</label>
+   </div></details>
+   <div class="field" style="margin-top:10px"><label>Respiratory / functional findings</label><textarea id="findings" placeholder="บันทึกผลตรวจที่ผิดปกติและข้อมูลสำคัญ"></textarea></div>
+   <div class="field" style="margin-top:10px"><label>Confirmed PT Problem List</label>
+    <div id="problemChoices" class="checks"></div>
+    <div class="grid two" style="margin-top:8px"><input id="customProblem" placeholder="เพิ่มปัญหาอื่นที่ PT ยืนยัน"><button type="button" class="secondary" onclick="addCustomProblem()">＋ เพิ่มปัญหา</button></div>
+    <div id="confirmedProblems" class="hint">ยังไม่มีการยืนยันปัญหา</div></div>
+  </div>
+ </section>
+ <section id="summary" class="page hidden">
+  <div class="panel"><h2>Clinical Summary & Safety Alerts</h2><div id="clinicalSummary"></div></div>
+ </section>
+ <section id="plan" class="page hidden">
+  <div class="panel"><h2>PT Decision & Treatment Plan</h2>
+   <div class="note">System suggestion เป็นเพียงข้อมูลประกอบการตัดสินใจ PT สามารถเปลี่ยน Final decision ได้ ระบบจะบันทึกทั้ง suggestion และ final decision ในรายงานของ session นี้</div>
+   <h3>Activity-level PT Decision</h3><div id="decisions"></div>
+   <h3>Treatment Bundle</h3>
+   <details open><summary>Airway Clearance</summary><div id="airway"></div></details>
+   <details open><summary>Lung Volume & Chest Wall Expansion / Breathing</summary><div id="lung"></div></details>
+   <details open><summary>Joint & Muscle Maintenance</summary><div id="joint"></div></details>
+   <details open><summary>In-Bed Mobility & Exercise</summary><div id="inbed"></div></details>
+   <details open><summary>Out-of-Bed Mobility</summary><div id="oob"></div></details>
+  </div>
+ </section>
+ <section id="report" class="page hidden">
+  <div class="panel"><h2>PT Report</h2>
+   <div class="checks no-print"><label class="check"><input type="radio" name="reportType" value="full" checked>Full PT Report</label><label class="check"><input type="radio" name="reportType" value="concise">Concise PT Report</label></div>
+   <div id="reportContent"></div>
+   <div class="toolbar no-print" style="margin-top:12px"><button class="primary" onclick="copyReport()">คัดลอกรายงาน</button><button class="secondary" onclick="downloadReport()">ดาวน์โหลด .txt</button></div>
+  </div>
+ </section>
+ <div class="footer">Version 0.8 implementation prototype for workflow evaluation only. Not an EHR, not real-time monitoring, and not a validated clinical protocol. Local browser storage only; avoid entering direct patient identifiers. Clinical criteria require local multidisciplinary validation before bedside use.</div>
+</div>
+<script>
+const ids=['patientCode','ward','patientGroup','sessionId','sessionDate','rass','fiveSq','rhythm','otherRhythm','hr','map','spo2','rr','airwayType','supportDevice','supportOther','oxygenFlow','fio2','peep','norepi','pressorStable','specialNotes','platelet','plateletTime','pltTrend','hb','lactate','inr','coagContext','wbc','temp','hct','glucose','labNotes','cam','ims','mrc','findings'];
+let sessionNo=1, sessionHistory=[];
+const bundles={
+ airway:['Postural Drainage','Percussion','Vibration','Coughing/Huffing Training','ACBT'],
+ lung:['Positioning','Abdominal/Diaphragmatic Breathing','Intercostal/Segmental Breathing','Pursed-Lip Breathing (PLB)','Chest Mobilization'],
+ joint:['PROM','Stretching'],
+ inbed:['Active-assisted / Active / Resisted Exercise','In-bed Rolling & Bridging','Sitting up in bed'],
+ oob:['Edge-of-bed Sitting','Bed-to-Chair Transfer','Standing & Balance Training','Marching','Walking / Ambulation Training']
+};
+const activities=['In-bed Active Mobilization','Out-of-bed Active Mobilization','Respiratory PT'];
+const decisions={};
+function val(id){return document.getElementById(id)?.value?.trim()??''}
+function num(id){const x=val(id);return x===''?null:Number(x)}
+function checked(id){return document.getElementById(id).checked}
+function set(id,v){if(document.getElementById(id))document.getElementById(id).value=v??''}
+function toggleRhythm(){document.getElementById('otherRhythmWrap').classList.toggle('hidden',val('rhythm')!=='Other')}
+function getSpecials(){return [...document.querySelectorAll('#specials input:checked')].map(x=>x.value)}
+function mkAlert(level,title,detail){return {level,title,detail}}
+function getAlerts(){
+ const a={inbed:[],oob:[],resp:[]};
+ const p=num('platelet'), trend=num('pltTrend'), hb=num('hb'), lac=num('lactate'), inr=num('inr'), wbc=num('wbc'), hct=num('hct'), glu=num('glucose'), group=val('patientGroup');
+ const add=(keys,x)=>keys.forEach(k=>a[k].push(x));
+ const all=['inbed','oob','resp'];
+ // General vital-sign thresholds: boundary values 65/140, 50/130, RR 35 and SpO₂ 90 remain non-alert.
+ const hr=num('hr'), mapVal=num('map'), spo=num('spo2'), rrVal=num('rr');
+ if(mapVal!==null && (mapVal<65 || mapVal>140)) add(all,mkAlert('danger',`MAP ${mapVal} mmHg — Red Alert`,`MAP ต้องอยู่ในช่วง 65–140 mmHg ตามเกณฑ์คัดกรองนี้; ประเมิน hemodynamic stability และพิจารณาปรึกษาทีมรักษาก่อนทำกิจกรรม`));
+ if(hr!==null && (hr<50 || hr>130)) add(all,mkAlert('danger',`HR ${hr} bpm — Red Alert`,`HR ต้องอยู่ในช่วง 50–130 bpm ตามเกณฑ์คัดกรองนี้; ประเมิน rhythm, symptoms และ clinical stability`));
+ if(rrVal!==null && rrVal>35) add(all,mkAlert('danger',`RR ${rrVal}/min — Red Alert`,`RR >35 ครั้ง/นาที; reassess respiratory status ก่อนทำกิจกรรม`));
+ if(spo!==null && spo<90) add(all,mkAlert('danger',`SpO₂ ${spo}% — Red Alert`,`SpO₂ <90%; reassess oxygenation และความพร้อมก่อนทำกิจกรรม`));
+ const norepiVal=num('norepi');
+ if(norepiVal!==null && norepiVal>0) add(all,mkAlert('danger',`Norepinephrine infusion ${norepiVal} mcg/kg/min — Red Flag`,`มีการให้ vasopressor; ประเมิน dose/trend, MAP และ hemodynamic stability ร่วมกับทีมรักษา ไม่ใช่ automatic hard stop`));
+ if(val('pressorStable')==='No') add(all,mkAlert('danger','Vasopressor not stable for ≥2 hours — Red Flag','ประเมิน hemodynamic trend และปรึกษาทีมรักษาก่อนเพิ่มภาระจาก PT; ไม่ใช่ automatic hard stop'));
+ // Any selected item in Special Conditions / Red Flags for EM triggers a contextual review alert for mobilization.
+ // This is advisory, not an automatic hard stop; Respiratory PT remains assessed separately.
+ const emFlags=getSpecials();
+ if(emFlags.length)add(['inbed','oob'],mkAlert('review','EM Special Conditions / Red Flags for EM',`พบ ${emFlags.join(', ')}; ทบทวนข้อบ่งชี้/ข้อจำกัดเฉพาะราย ประสานทีมรักษา และกำหนดระดับกิจกรรมก่อน mobilization`));
+ // IMS <10 flags impaired functional mobility; IMS=10 does not trigger this flag.
+ if(val('ims')!=='' && Number(val('ims'))<10) add(['inbed','oob'],mkAlert('review',`IMS ${val('ims')} — Impaired Functional Mobility`,`IMS <10: พิจารณาปัญหา Impaired Functional Mobility และปรับระดับกิจกรรมตามความสามารถจริง; ไม่ใช่ข้อห้ามทำกิจกรรม`));
+
+ // Respiratory support is a global readiness screen, not an activity-specific laboratory alert.
+ const device=val('supportDevice');
+ if(device && device!=='none'){
+  const f=num('fio2'), peep=num('peep');
+  const fio2Relevant=['hfnc','niv','invasive'].includes(device);
+  const peepRelevant=['niv','invasive'].includes(device);
+  if(fio2Relevant){
+   if(f===null)add(all,mkAlert('verify','FiO₂: Required value missing','กรอก FiO₂ ตามค่าที่แสดงบนอุปกรณ์; ห้ามคำนวณหรือคาดเดาจาก Oxygen Flow'));
+   else if(f<0||f>1)add(all,mkAlert('verify','FiO₂: Invalid value','กรอกค่า FiO₂ ในรูป 0–1 เช่น 0.60'));
+   else if(f>0.60)add(all,mkAlert('danger','FiO₂ >0.60 — Global Red Alert','ระดับ respiratory support สูง: reassess respiratory status และพิจารณาปรึกษาทีมรักษาก่อนเพิ่มภาระจาก PT; ไม่ใช่ automatic hard stop'));
+  }
+  if(peepRelevant){
+   if(peep===null)add(all,mkAlert('verify','PEEP / EPAP: Required value missing','กรอก PEEP/EPAP ตามค่าที่แสดงบนอุปกรณ์'));
+   else if(peep<0)add(all,mkAlert('verify','PEEP / EPAP: Invalid value','ตรวจสอบค่าจากอุปกรณ์อีกครั้ง'));
+   else if(peep>10)add(all,mkAlert('danger','PEEP / EPAP >10 cmH₂O — Global Red Alert','ระดับ respiratory support สูง: reassess respiratory status และพิจารณาปรึกษาทีมรักษาก่อนเพิ่มภาระจาก PT; ไม่ใช่ automatic hard stop'));
+  }
+ }
+ // Platelet: preserve activity/procedure-specific criteria.
+ if(p===null){const b=selectedBundle();if((b.airway||[]).some(x=>x==='Percussion'||x==='Vibration'))add(['resp'],mkAlert('verify','Platelet count required for selected airway-clearance procedure','ยังไม่มีค่า Platelet ล่าสุด; ตรวจสอบ CBC ก่อนพิจารณา Percussion / Vibration'))}
+ if(p!==null){
+  if((group==='cardio'||group==='surgical') && p<40000)add(['inbed','oob'],mkAlert('caution','Platelet <40,000/µL (Cardio/Surgical)','Caution สำหรับ active / active-assisted mobilization; ประเมิน bleeding context และ clinical status'));
+  if(group==='other' && p<20000)add(['inbed','oob'],mkAlert('caution','Platelet <20,000/µL (Other)','Caution สำหรับ active / active-assisted mobilization; ประเมิน bleeding context และ clinical status'));
+  if(p<20000)add(['resp'],mkAlert('caution','Platelet <20,000/µL — Procedure precaution','หลีกเลี่ยง Percussion และ Vibration; พิจารณาเทคนิค respiratory PT อื่นแยกตามความเหมาะสม'));
+  else if(p<=50000)add(['resp'],mkAlert('caution','Platelet 20,000–50,000/µL — Procedure precaution','Vibration อาจพิจารณาได้; หลีกเลี่ยง Percussion ตามเกณฑ์ที่ตกลงไว้'));
+ }
+ if(trend!==null && trend>=20)add(['inbed','oob'],mkAlert('caution','Platelet decrease ≥20% within 24 hours','Caution ต่อ active / active-assisted mobilization; ตรวจสอบแนวโน้มและบริบททางคลินิก'));
+ // Hb thresholds are applied only when the patient group is known.
+ if(hb!==null && (group==='cardio'||group==='surgical') && hb<=8)add(['inbed','oob'],mkAlert('caution','Hb ≤8 g/dL (Cardio/Surgical)','เกณฑ์ที่ตกลงคือ Hb >8 g/dL; ประเมินอาการ สัญญาณชีพ และปรับ activity load'));
+ if(hb!==null && group==='other' && hb<=7)add(['inbed','oob'],mkAlert('caution','Hb ≤7 g/dL (Other)','เกณฑ์ที่ตกลงคือ Hb >7 g/dL; ประเมินอาการ สัญญาณชีพ และปรับ activity load'));
+ if(hb!==null && !group)add(['inbed','oob'],mkAlert('verify','Patient group required for Hb interpretation','เลือก Cardio / Surgical / Other เพื่อใช้ threshold Hb ที่ตรงกับกลุ่มผู้ป่วย'));
+ // Lactate >2 is a contextual review cue, never a standalone sepsis diagnosis or automatic hold.
+ if(lac!==null && lac>2)add(['inbed','oob','resp'],mkAlert('review','Lactate >2 mmol/L — Clinical context review','Lactate เพียงค่าเดียวไม่ใช่การวินิจฉัย sepsis หรือ stop rule; ประเมินอาการติดเชื้อ perfusion, hemodynamic status และ clinical stability'));
+ // Coagulation review is contextual; no unvalidated INR cut-off is imposed.
+ if(inr!==null || val('coagContext'))add(['inbed','oob','resp'],mkAlert('review','Coagulation / anticoagulant context','ทบทวน INR, aPTT, anticoagulant, bleeding signs และชนิดหัตถการที่วางแผน; ยังไม่กำหนด threshold อัตโนมัติ'));
+ // WBC alone does not trigger an alert. Review only when clinical infection cues are present.
+ const temp=num('temp'), notes=val('labNotes').toLowerCase();
+ const infectionCue=(temp!==null && temp>=38) || /chill|หนาวสั่น|sepsis|infection|ติดเชื้อ|tachypn|หายใจเร็ว/.test(notes);
+ if(infectionCue)add(['inbed','oob','resp'],mkAlert('review','Possible infection / systemic response — Clinical review','ประเมินร่วมกับอาการ ไข้ หนาวสั่น RR, BP, perfusion และ clinical stability; WBC ไม่ใช้เดี่ยว ๆ กำหนด PT readiness'));
+ // Hct local working bands: lab lower reference limit 37%; 25% is provisional local safety boundary.
+ if(hct!==null){
+  if(hct<25)add(all,mkAlert('danger','Hct <25% — Red Alert','ทบทวน readiness ก่อน PT ทุก intervention/procedure และประสานทีมรักษาก่อนเริ่มกิจกรรม; ไม่ใช่ automatic hard stop'));
+  else if(hct<37)add(all,mkAlert('caution','Hct 25% to <37% — Yellow Alert','Caution สำหรับ PT ทุก intervention/procedure; ประเมินร่วมกับ Hb, symptoms, vital signs และ clinical context'));
+ }
+ // Blood glucose local working bands; 74–99 mg/dL is the laboratory reference interval.
+ if(glu!==null){
+  if(glu<70)add(all,mkAlert('danger','Blood Glucose <70 mg/dL — Red Alert','ประเมินอาการและแก้ไข/ประสานทีมตามแนวทางหน่วยงานก่อนพิจารณา PT; ไม่ใช่ automatic hard stop'));
+  else if(glu<74)add(all,mkAlert('caution','Blood Glucose 70 to <74 mg/dL — Yellow Alert','Caution; ประเมินอาการและแนวโน้มระดับน้ำตาลก่อนทำ PT'));
+  else if(glu>200)add(all,mkAlert('danger','Blood Glucose >200 mg/dL — Red Alert','ประเมินอาการ ภาวะขาดน้ำ/ketosis เมื่อเกี่ยวข้อง และประสานทีมรักษาก่อนพิจารณา PT'));
+  else if(glu>99)add(all,mkAlert('caution','Blood Glucose >99–200 mg/dL — Yellow Alert','Caution; พิจารณาอาการ แนวโน้มระดับน้ำตาล และ clinical context'));
+ }
+ return a;
+}
+function card(x){const label=x.level==='caution'?'Yellow / Caution':x.level==='danger'?'Red Alert':x.level==='review'?'Review':'Verify';return `<div class="alert ${x.level}"><div class="status">${label}</div><h4>${esc(x.title)}</h4><p>${esc(x.detail)}</p></div>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function suggestion(list){if(list.some(x=>x.level==='danger'))return 'Defer';if(list.some(x=>x.level==='caution'))return 'Modify';if(list.some(x=>x.level==='verify'||x.level==='review'))return 'Review before decision';return 'Proceed'}
+function renderAlerts(){
+ const a=getAlerts(); const names={inbed:'In-bed Active Mobilization',oob:'Out-of-bed Active Mobilization',resp:'Respiratory PT'};
+ document.getElementById('labAlerts').innerHTML=Object.keys(a).map(k=>`<div><h4>${names[k]}</h4>${a[k].length?a[k].map(card).join(''):'<div class="alert">No specific alert generated from entered values.</div>'}</div>`).join('');
+ renderDecisions(a);renderSummary(a);renderReport(a);
+}
+function renderDecisions(a){
+ const map={inbed:a.inbed,oob:a.oob,resp:a.resp};
+ document.getElementById('decisions').innerHTML=Object.keys(map).map(k=>{
+  const title={inbed:activities[0],oob:activities[1],resp:activities[2]}[k],s=suggestion(map[k]);
+  if(!decisions[k])decisions[k]={suggestion:s,final:'',consult:false};
+  decisions[k].suggestion=s;
+  const opts=['Proceed','Modify','Defer'];
+  return `<div class="panel"><b>${title}</b><p class="hint">System suggestion: <strong class="suggestion ${s==='Defer'?'red':(s==='Modify'||s==='Review before decision'?'yellow':'green')}">${esc(s)}</strong></p>${s==='Review before decision'?'<p class="hint">โปรดตรวจสอบ/ประเมินข้อมูลที่เกี่ยวข้องก่อนเลือกผลการตัดสินใจ</p>':''}<div class="field"><label>Final PT decision for this session</label><select onchange="setDecision('${k}',this.value)"><option value="">Select PT decision</option>${opts.map(v=>`<option value="${v}" ${decisions[k].final===v?'selected':''}>${v}</option>`).join('')}</select></div><label class="check" style="margin-top:8px"><input type="checkbox" ${decisions[k].consult?'checked':''} onchange="setConsult('${k}',this.checked)">Consult treating team (additional action)</label></div>`;
+ }).join('');
+}
+function setDecision(k,v){decisions[k].final=v;decisions[k].changed=true;renderReport(getAlerts())}
+function setConsult(k,v){decisions[k].consult=v;renderReport(getAlerts())}
+const problemTriggers=[
+ ['Dyspnea','Dyspnea'],
+ ['Abnormal breathing pattern','Accessory muscle use'],
+ ['Abnormal breathing pattern','Paradoxical breathing'],
+ ['Impaired chest expansion','Asymmetric chest'],
+ ['Ineffective airway clearance','Coarse crackles'],
+ ['Abnormal breath sounds','Decreased breath sounds'],
+ ['Abnormal breath sounds','Absent breath sounds'],
+ ['Adventitious breath sounds','Fine crackles'],
+ ['Adventitious breath sounds','Wheezes'],
+ ['Adventitious breath sounds','Rhonchi']
+];
+let customProblems=[];
+let confirmedSuggestedProblems=new Set();
+function suggestedProblems(){
+ const selected=[...document.querySelectorAll('[data-resp]:checked')].map(x=>x.dataset.resp);
+ const out=new Set(problemTriggers.filter(x=>selected.includes(x[1])).map(x=>x[0]));
+ const m=Number(val('mrc'));if(val('mrc')!==''&&!Number.isNaN(m)&&m<48)out.add('Risk of ICU-acquired weakness (ICU-AW)');
+ if(val('ims')!==''&&Number(val('ims'))<10)out.add('Impaired Functional Mobility');
+ out.add('Risk of Airway Secretion Retention');out.add('Risk of Joint Stiffness / Contracture');
+ return [...out];
+}
+function selectedProblems(){
+ return [...confirmedSuggestedProblems].concat(customProblems);
+}
+function renderProblemChoices(){
+ const box=document.getElementById('problemChoices');if(!box)return;
+ const current=confirmedSuggestedProblems;
+ box.innerHTML=suggestedProblems().map(x=>`<label class="check"><input type="checkbox" data-problem value="${esc(x)}" ${current.has(x)?'checked':''}>${esc(x)}</label>`).join('')||'<span class="hint">ยังไม่มีปัญหาที่ระบบเสนอจากผลตรวจที่เลือก</span>';
+ box.querySelectorAll('[data-problem]').forEach(x=>x.addEventListener('change',()=>{if(x.checked)confirmedSuggestedProblems.add(x.value);else confirmedSuggestedProblems.delete(x.value);renderConfirmedProblems();renderSummary();renderReport()}));
+ renderConfirmedProblems();
+}
+function renderConfirmedProblems(){
+ const box=document.getElementById('confirmedProblems');
+ if(box){const ps=selectedProblems();box.innerHTML=ps.length?ps.map(x=>`<span class="pill">${esc(x)}</span>`).join(' '):'ยังไม่มีการยืนยันปัญหา';}
+}
+function addCustomProblem(){
+ const el=document.getElementById('customProblem'),v=el?.value.trim();if(!v)return;
+ if(!customProblems.includes(v))customProblems.push(v);
+ el.value='';renderConfirmedProblems();renderSummary();renderReport();
+}
+function statusClass(id){
+ const v=num(id);if(v===null)return '';
+ const rules={hr:v<50||v>130?'summary-red':'summary-green',map:v<65||v>140?'summary-red':'summary-green',spo2:v<90?'summary-red':'summary-green',rr:v>35?'summary-red':'summary-green',fio2:v>0.60?'summary-red':'summary-green',peep:v>10?'summary-red':'summary-green',norepi:v>0?'summary-red':'summary-green',hct:v<25?'summary-red':v<37?'summary-yellow':'summary-green',glucose:v<70||v>200?'summary-red':(v<74||v>99)?'summary-yellow':'summary-green',lactate:v>2?'summary-yellow':'summary-green',inr:'summary-yellow',temp:v=>v>=38?'summary-red':'',pltTrend:v>=20?'summary-yellow':'summary-green'};
+ if(id==='platelet'){const g=val('patientGroup');return (g==='cardio'||g==='surgical')&&v<40000?'summary-yellow':g==='other'&&v<20000?'summary-yellow':v<=50000?'summary-yellow':'summary-green'}
+ if(id==='hb'){const g=val('patientGroup');return ((g==='cardio'||g==='surgical')&&v<=8)||(g==='other'&&v<=7)?'summary-yellow':'summary-green'}
+ const rule=rules[id];return typeof rule==='function'?rule(v):(rule||'');
+}
+function renderSummary(){
+ const m=val('mrc')===''?null:Number(val('mrc'));
+ const resp=[...document.querySelectorAll('[data-resp]:checked')].map(x=>x.dataset.resp);
+ const fmt=(id,text)=>`<span class="${statusClass(id)}">${esc(text)}</span>`;
+ const supportLabels={none:'Room air',nasal:'Nasal cannula',maskbag:'Mask with bag',tpiece:'T-piece O₂',collar:'Collar mask',hfnc:'HFNC',niv:'NIV',invasive:'Invasive MV',other:'Other'};
+ const html=`<h3>General Clinical Status</h3>
+ <div class="grid two">
+ <p>RASS: <b>${esc(val('rass')||'Not assessed')}</b></p>
+ <p>5SQ: <b>${esc(val('fiveSq')||'Not assessed')}</b></p>
+ <p>HR / Rhythm: <b>${fmt('hr',(val('hr')||'NR')+' bpm')} · ${esc(val('rhythm')||'Not recorded')}</b></p>
+ <p>MAP / SpO₂: <b>${fmt('map',(val('map')||'NR')+' mmHg')} · ${fmt('spo2',(val('spo2')||'NR')+'%')}</b></p>
+ <p>RR / Airway / Support: <b>${fmt('rr',val('rr')||'NR')} · ${esc(({none:'No artificial airway',ett:'ETT',trach:'Tracheostomy tube'})[val('airwayType')]||'Airway not recorded')} · ${esc(supportLabels[val('supportDevice')]||'Support not recorded')} · Flow ${esc(val('oxygenFlow')||'N/A')} L/min · FiO₂ ${fmt('fio2',['hfnc','niv','invasive'].includes(val('supportDevice'))?(val('fio2')||'Missing'):'N/A')} · PEEP/EPAP ${fmt('peep',['niv','invasive'].includes(val('supportDevice'))?(val('peep')||'Missing'):'N/A')}</b></p>
+ <p>Norepinephrine: <b>${fmt('norepi',val('norepi')||'NR')} mcg/kg/min · Vasopressor stable ≥2 h: ${val('pressorStable')==='No'?'<span class="summary-red">No</span>':esc(val('pressorStable')||'Not recorded')}</b></p>
+ </div>
+ <h3>Laboratory Results</h3>
+ <div class="grid two">
+ <p>Platelet: <b>${fmt('platelet',val('platelet')||'NR')} cells/µL</b> · Trend: <b>${fmt('pltTrend',val('pltTrend')||'NR')}%</b></p>
+ <p>Hemoglobin: <b>${fmt('hb',val('hb')||'NR')} g/dL</b></p>
+ <p>Hematocrit: <b>${fmt('hct',val('hct')||'NR')}%</b></p>
+ <p>Blood Glucose: <b>${fmt('glucose',val('glucose')||'NR')} mg/dL</b></p>
+ <p>Lactate: <b>${fmt('lactate',val('lactate')||'NR')} mmol/L</b></p>
+ <p>INR: <b>${fmt('inr',val('inr')||'NR')}</b></p>
+ <p>WBC: <b>${esc(val('wbc')||'NR')} ×10³/µL</b> · Temperature: <b>${esc(val('temp')||'NR')} °C</b></p>
+ </div>
+ <h3>Assessment Findings</h3>
+ <p>CAM-ICU: <b>${esc(val('cam')||'Not assessed')}</b> · IMS: <b class="${val('ims')!==''?(Number(val('ims'))<10?'summary-yellow':'summary-green'):''}">${esc(val('ims')||'Not assessed')}</b> · MRC: <b>${m===null?'Not assessed':m+'/60'+(m<48?' — Risk of ICU-AW':'')}</b></p>
+ <p>Respiratory Examination: <b>${resp.length?resp.map(esc).join(', '):'Not assessed'}</b></p>
+ <p>${esc(val('findings'))}</p>
+ <h3>Confirmed PT Problem List</h3>
+ <p>${selectedProblems().length?selectedProblems().map(x=>`<span class="pill">${esc(x)}</span>`).join(' '):'ยังไม่มีการยืนยันปัญหา'}</p>`;
+ document.getElementById('clinicalSummary').innerHTML=html;
+}
+function renderBundles(){
+ Object.entries(bundles).forEach(([k,items])=>{document.getElementById(k).innerHTML=items.map((x,i)=>`<label class="check" style="display:flex;margin:6px 0"><input type="checkbox" data-bundle="${k}" value="${esc(x)}" onchange="renderReport(getAlerts())">${esc(x)}</label>`).join('')});
+}
+function selectedBundle(){let out={};Object.keys(bundles).forEach(k=>out[k]=[...document.querySelectorAll(`[data-bundle="${k}"]:checked`)].map(x=>x.value));return out}
+function reportText(){
+ const type=document.querySelector('input[name="reportType"]:checked')?.value||'full';
+ const lines=['ICU PHYSICAL THERAPY REPORT'];
+ lines.push(`Patient Code: ${val('patientCode')||'Not recorded'} | Ward: ${val('ward')||'Not recorded'} | Session: ${val('sessionId')}`);
+ lines.push(`Date/time: ${val('sessionDate')||'Not recorded'}`,'','PRE-TREATMENT SCREENING');
+ lines.push(`RASS: ${val('rass')||'Not assessed'} | 5SQ: ${val('fiveSq')||'Not assessed'} | Rhythm: ${val('rhythm')==='Other'?(val('otherRhythm')||'Other - Not specified'):val('rhythm')||'Not recorded'}`);
+ lines.push(`HR: ${val('hr')||'NR'} | MAP: ${val('map')||'NR'} | SpO₂: ${val('spo2')||'NR'} | RR: ${val('rr')||'NR'}`);
+ lines.push(`Airway: ${{none:'No artificial airway',ett:'ETT',trach:'Tracheostomy tube'}[val('airwayType')]||'Not recorded'} | Respiratory support: ${{none:'Room air',nasal:'Nasal cannula',maskbag:'Mask with bag',tpiece:'T-piece O₂',collar:'Collar mask',hfnc:'HFNC',niv:'NIV (BiPAP/CPAP)',invasive:'Invasive mechanical ventilation',other:'Other'}[val('supportDevice')]||'Not recorded'}${val('supportDevice')==='other'?' ('+val('supportOther')+')':''} | Oxygen Flow: ${val('oxygenFlow')?val('oxygenFlow')+' L/min':'Not recorded / N/A'} | FiO₂: ${['hfnc','niv','invasive'].includes(val('supportDevice'))?(val('fio2')||'Missing'):'N/A'} | PEEP/EPAP: ${['niv','invasive'].includes(val('supportDevice'))?(val('peep')||'Missing'):'N/A'}`);
+ lines.push('LABORATORY RESULTS');
+ ['platelet','hb','lactate','inr','wbc','hct','glucose'].forEach(k=>lines.push(`${({platelet:'Platelet',hb:'Hb',lactate:'Lactate',inr:'INR',wbc:'WBC',hct:'Hct',glucose:'Blood Glucose'})[k]}: ${val(k)||'Not recorded'}`));
+ if(type==='full'){
+  lines.push(`Platelet trend decrease in 24 h: ${val('pltTrend')?val('pltTrend')+'%':'Not recorded'}`);
+  lines.push(`Coagulation context: ${val('coagContext')||'Not recorded'}`);
+  lines.push(`Temperature: ${val('temp')||'Not recorded'} | Lab notes: ${val('labNotes')||'Not recorded'}`);
+ }
+ lines.push('SPECIAL CONDITIONS',getSpecials().join(', ')||'None selected');
+ if(val('specialNotes'))lines.push(val('specialNotes'));
+ lines.push('PHYSICAL / FUNCTIONAL ASSESSMENT');
+ const m=val('mrc')===''?null:Number(val('mrc'));
+ lines.push(`CAM-ICU: ${val('cam')||'Not assessed'} | IMS: ${val('ims')||'Not assessed'} | MRC: ${m===null?'Not assessed':m+'/60'+(m<48?' (Risk of ICU-AW)':'')}`);
+ if(type==='full'){
+  const resp=[...document.querySelectorAll('[data-resp]:checked')].map(x=>x.dataset.resp);
+  lines.push(`Respiratory examination: ${resp.join(', ')||'Not assessed'}`);
+  if(val('findings'))lines.push(`Findings: ${val('findings')}`);
+  lines.push(`Confirmed PT problems: ${selectedProblems().join('; ')||'None confirmed'}`);
+ }
+ lines.push('PT DECISION');
+ Object.keys(decisions).forEach(k=>lines.push(`${activities[{inbed:0,oob:1,resp:2}[k]]}: ${decisions[k]?.suggestion==='Review before decision'?'':`System suggestion=${decisions[k]?.suggestion||'—'} | `}Final PT decision=${decisions[k]?.final||'Not selected'}${decisions[k]?.changed?' (Changed by PT)':''} | Consult=${decisions[k]?.consult?'Yes':'No'}`));
+ lines.push('TREATMENT PLAN');
+ const b=selectedBundle();
+ Object.entries(b).forEach(([k,items])=>{if(items.length)lines.push(`${({airway:'Airway clearance by',lung:'Improve Lung Volume & Chest Wall Expansion by',joint:'Joint & Muscle Maintenance by',inbed:'Improve In-bed Mobility & Exercise by',oob:'Improve Out-of-bed Mobility by'})[k]}: ${items.join('; ')}`)});
+ lines.push('','Clinical decision-support prototype. Alerts are advisory; PT retains final clinical judgment. Verify local protocol and source criteria before bedside use.');
+ return lines.join('\n');
+}
+function renderReport(){document.getElementById('reportContent').innerHTML='<pre style="white-space:pre-wrap;font:13px/1.5 system-ui;margin:0">'+esc(reportText())+'</pre>'}
+function copyReport(){navigator.clipboard?.writeText(reportText()).then(()=>alert('คัดลอกรายงานแล้ว')).catch(()=>alert('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาเลือกข้อความในรายงาน'))}
+function downloadReport(){const blob=new Blob([reportText()],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ICU_PT_${val('patientCode')||'report'}_${val('sessionId')}.txt`;a.click();URL.revokeObjectURL(a.href)}
+function renderSupportFields(){
+ const d=val('supportDevice');
+ document.getElementById('supportOtherWrap').classList.toggle('hidden',d!=='other');
+ document.getElementById('flowWrap').classList.toggle('hidden',!['nasal','maskbag','tpiece','collar','hfnc','other'].includes(d));
+ const fio2Relevant=['hfnc','niv','invasive'].includes(d);
+ const peepRelevant=['niv','invasive'].includes(d);
+ document.getElementById('fio2ValueWrap').classList.toggle('hidden',!fio2Relevant);
+ document.getElementById('peepValueWrap').classList.toggle('hidden',!peepRelevant);
+}
+function renderInputStatus(){
+ const rules={map:{bad:v=>v<65||v>140,good:v=>v>=65&&v<=140},hr:{bad:v=>v<50||v>130,good:v=>v>=50&&v<=130},rr:{bad:v=>v>35,good:v=>v<=35},spo2:{bad:v=>v<90,good:v=>v>=90},fio2:{bad:v=>v>0.60,good:v=>v>=0&&v<=0.60},peep:{bad:v=>v>10,good:v=>v>=0&&v<=10},norepi:{bad:v=>v>0,good:v=>v===0},hct:{bad:v=>v<25,yellow:v=>v>=25&&v<37,good:v=>v>=37},glucose:{bad:v=>v<70||v>200,yellow:v=>(v>=70&&v<74)||(v>99&&v<=200),good:v=>v>=74&&v<=99},lactate:{yellow:v=>v>2,good:v=>v<=2},inr:{yellow:v=>v>0},temp:{bad:v=>v>=38},pltTrend:{yellow:v=>v>=20,good:v=>v<20}};
+ Object.entries(rules).forEach(([id,r])=>{const el=document.getElementById(id);if(!el)return;el.classList.remove('alert-red','alert-yellow','alert-green');const v=num(id);if(v===null)return;if(r.bad?.(v))el.classList.add('alert-red');else if(r.yellow?.(v))el.classList.add('alert-yellow');else if(r.good?.(v))el.classList.add('alert-green')});
+ const p=num('platelet'),g=val('patientGroup'),pl=document.getElementById('platelet');if(pl&&p!==null){pl.classList.remove('alert-red','alert-yellow','alert-green');pl.classList.add(((g==='cardio'||g==='surgical')&&p<40000)||(g==='other'&&p<20000)||p<=50000?'alert-yellow':'alert-green')}const hb=num('hb'),he=document.getElementById('hb');if(he&&hb!==null){he.classList.remove('alert-red','alert-yellow','alert-green');he.classList.add((((g==='cardio'||g==='surgical')&&hb<=8)||(g==='other'&&hb<=7))?'alert-yellow':'alert-green')}
+ const im=document.getElementById('ims');if(im){im.classList.remove('alert-yellow','alert-green');if(val('ims')!=='')im.classList.add(Number(val('ims'))<10?'alert-yellow':'alert-green')}
+ const ps=document.getElementById('pressorStable');if(ps){ps.classList.remove('alert-red','alert-green');if(val('pressorStable')==='No')ps.classList.add('alert-red');else if(val('pressorStable')==='Yes'||val('pressorStable')==='Not applicable')ps.classList.add('alert-green')}
+}
+function renderAll(){toggleRhythm();renderSupportFields();renderInputStatus();renderAlerts();renderProblemChoices();const m=val('mrc')===''?null:Number(val('mrc')),box=document.getElementById('mrcAlert');if(box)box.classList.toggle('hidden',m===null||m>=48);renderSummary();renderReport()}
+function saveNow(){const data={sessionNo,values:{},checks:{},decisions,bundles:selectedBundle()};ids.forEach(id=>data.values[id]=val(id));document.querySelectorAll('input[type=checkbox]').forEach((x,i)=>data.checks[i]=x.checked);localStorage.setItem('icuPTv07',JSON.stringify(data));alert('บันทึกใน Local browser storage แล้ว (ไม่ใช่ cloud/EHR)')}
+function loadSaved(){try{const d=JSON.parse(localStorage.getItem('icuPTv07')||localStorage.getItem('icuPTv06')||localStorage.getItem('icuPTv05')||localStorage.getItem('icuPTv04')||localStorage.getItem('icuPTv02')||'null');if(!d)return;sessionNo=d.sessionNo||1;ids.forEach(id=>set(id,d.values?.[id]));Object.entries(d.checks||{}).forEach(([i,v])=>{const el=document.querySelectorAll('input[type=checkbox]')[Number(i)];if(el)el.checked=v});Object.assign(decisions,d.decisions||{});Object.values(decisions).forEach(x=>{if(!['Proceed','Modify','Defer'].includes(x.final))x.final='';if(typeof x.consult!=='boolean')x.consult=false});renderBundles();Object.entries(d.bundles||{}).forEach(([k,items])=>document.querySelectorAll(`[data-bundle="${k}"]`).forEach(x=>x.checked=items.includes(x.value)));}catch(e){}}
+function newSession(){saveSnapshot();customProblems=[];confirmedSuggestedProblems=new Set();sessionNo++;set('sessionId',`S-${String(sessionNo).padStart(3,'0')}`);const d=val('sessionDate')?new Date(val('sessionDate')):new Date();d.setDate(d.getDate()+1);set('sessionDate',new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16));document.querySelectorAll('#screen input,#screen select,#screen textarea,#assessment input,#assessment select,#assessment textarea,#plan textarea').forEach(x=>{if(x.type==='checkbox')x.checked=false;else if(x.id!=='sessionId'&&x.id!=='sessionDate'&&x.id!=='patientCode'&&x.id!=='ward'&&x.id!=='patientGroup')x.value=''});document.querySelectorAll('[data-bundle]').forEach(x=>x.checked=false);Object.keys(decisions).forEach(k=>delete decisions[k]);set('sessionId',`S-${String(sessionNo).padStart(3,'0')}`);set('airwayType','none');set('supportDevice','none');renderAll()}
+function saveSnapshot(){sessionHistory.push({sessionId:val('sessionId'),report:reportText()})}
+function clearAll(){if(!confirm('ล้างข้อมูลในแบบฟอร์มและ Local storage ทั้งหมดหรือไม่?'))return;localStorage.removeItem('icuPTv06');localStorage.removeItem('icuPTv05');localStorage.removeItem('icuPTv04');localStorage.removeItem('icuPTv02');location.reload()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.page));renderAll()}));
+// Do not rebuild the PT Decision controls while the user is selecting a value.
+// Re-rendering the select during its change event caused the first selection to be lost on some browsers/devices.
+document.addEventListener('input',e=>{if(e.target.closest('.wrap')&&!e.target.closest('#decisions'))renderAll()});
+document.addEventListener('change',e=>{if(e.target.closest('.wrap')&&!e.target.closest('#decisions'))renderAll()});
+document.querySelectorAll('input[name="reportType"]').forEach(x=>x.addEventListener('change',renderReport));
+renderBundles();loadSaved();if(!val('airwayType'))set('airwayType','none');if(!val('supportDevice'))set('supportDevice','none');if(!val('sessionId'))set('sessionId','S-001');if(!val('sessionDate'))set('sessionDate',new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16));renderAll();
+</script>
+</body>
+</html>
